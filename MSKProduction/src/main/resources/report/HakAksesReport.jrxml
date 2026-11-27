@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Desain laporan: rekap akun per hak akses (group + subtotal) -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="HakAksesReport" language="java" pageWidth="842" pageHeight="595"
+              orientation="Landscape" columnWidth="802" leftMargin="20" rightMargin="20"
+              topMargin="20" bottomMargin="20">
+
+	<!-- Gaya teks laporan: header kolom, baris detail (zebra), header grup, dan total -->
+	<style name="headerKolom" fontName="SansSerif" fontSize="9" isBold="true" mode="Opaque"
+	       backcolor="#E7E5E4" hTextAlign="Center" vTextAlign="Middle"/>
+	<style name="detailZebra" fontName="SansSerif" fontSize="9" mode="Opaque" vTextAlign="Middle">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{rowNumber} % 2 == 0]]></conditionExpression>
+			<style backcolor="#F5F5F4"/>
+		</conditionalStyle>
+	</style>
+	<style name="headerGrup" fontName="SansSerif" fontSize="10" isBold="true" mode="Opaque"
+	       backcolor="#E0E7FF" vTextAlign="Middle"/>
+	<style name="subtotalGrup" fontName="SansSerif" fontSize="9" isBold="true" vTextAlign="Middle"/>
+	<style name="total" fontName="SansSerif" fontSize="9" isBold="true" mode="Opaque"
+	       backcolor="#FEF3C7" vTextAlign="Middle"/>
+	<style name="catatan" fontName="SansSerif" fontSize="8" isItalic="true"/>
+
+	<parameter name="dicetak_oleh" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Administrator"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_cetak" class="java.util.Date">
+		<defaultValueExpression><![CDATA[new java.util.Date()]]></defaultValueExpression>
+	</parameter>
+	<parameter name="nama_database" class="java.lang.String">
+		<defaultValueExpression><![CDATA["msk_production"]]></defaultValueExpression>
+	</parameter>
+
+	<!-- Bernilai TRUE bila desain dipakai sebagai bagian laporan gabungan, sehingga
+	     header dan footer halaman disediakan oleh master report -->
+	<parameter name="gabungan" class="java.lang.Boolean">
+		<defaultValueExpression><![CDATA[Boolean.FALSE]]></defaultValueExpression>
+	</parameter>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT id, username, nama, role FROM users ORDER BY role, id]]>
+	</queryString>
+
+	<field name="id" class="java.lang.Integer"/>
+	<field name="username" class="java.lang.String"/>
+	<field name="nama" class="java.lang.String"/>
+	<field name="role" class="java.lang.String"/>
+
+	<variable name="rowNumber" class="java.lang.Integer" calculation="Count">
+		<variableExpression><![CDATA[$F{id}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+	<!-- Dihitung ulang pada setiap grup hak akses sehingga menjadi subtotal grup -->
+	<variable name="jumlah_per_grup" class="java.lang.Integer" calculation="Count" resetType="Group"
+	          resetGroup="HakAksesGroup">
+		<variableExpression><![CDATA[$F{id}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+	<variable name="jumlah_akun" class="java.lang.Integer" calculation="Count">
+		<variableExpression><![CDATA[$F{id}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+	<!-- Dinaikkan satu kali setiap kali grup hak akses baru dimulai -->
+	<variable name="jumlah_grup" class="java.lang.Integer" calculation="Count"
+	          incrementType="Group" incrementGroup="HakAksesGroup">
+		<variableExpression><![CDATA[$F{role}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+
+	<!-- Pengelompokan baris berdasarkan kolom role -->
+	<group name="HakAksesGroup">
+		<groupExpression><![CDATA[$F{role}]]></groupExpression>
+		<groupHeader>
+			<band height="28" splitType="Stretch">
+				<textField isBlankWhenNull="true">
+					<reportElement style="headerGrup" x="0" y="2" width="802" height="22"/>
+					<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+					<textFieldExpression><![CDATA["Hak Akses: " + ($F{role} == null ? "-" : $F{role})]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="24" splitType="Stretch">
+				<!-- Subtotal disejajarkan dengan kolom tabel: label berakhir di
+				     batas kolom "Nama Lengkap" (x=320), angkanya di kolom itu. -->
+				<staticText>
+					<reportElement style="subtotalGrup" x="0" y="2" width="320" height="20"/>
+					<box rightPadding="8"/>
+					<textElement textAlignment="Right"/>
+					<text><![CDATA[Subtotal akun pada hak akses ini]]></text>
+				</staticText>
+				<textField pattern="#,##0">
+					<reportElement style="subtotalGrup" x="320" y="2" width="482" height="20"/>
+					<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+					<textElement textAlignment="Center"/>
+					<textFieldExpression><![CDATA[$V{jumlah_per_grup}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+
+	<title>
+		<band height="104" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="0" width="802" height="30"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="20" isBold="true"/>
+				</textElement>
+				<text><![CDATA[MSK PRODUCTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="30" width="802" height="18"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="10" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Sistem Produksi Roti]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="56" width="802" height="22"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[LAPORAN REKAP AKUN PER HAK AKSES]]></text>
+			</staticText>
+			<line>
+				<reportElement x="0" y="86" width="802" height="1"/>
+				<graphicElement><pen lineWidth="1.0"/></graphicElement>
+			</line>
+		</band>
+	</title>
+
+	<pageHeader>
+		<band height="26" splitType="Stretch">
+			<printWhenExpression><![CDATA[!$P{gabungan}.booleanValue()]]></printWhenExpression>
+			<staticText>
+				<reportElement x="0" y="2" width="60" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Dicetak oleh]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="62" y="2" width="160" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{dicetak_oleh}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="240" y="2" width="50" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Database]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="292" y="2" width="140" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{nama_database}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd MMMM yyyy, HH:mm">
+				<reportElement x="602" y="2" width="200" height="16"/>
+				<textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_cetak}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<columnHeader>
+		<band height="24" splitType="Stretch">
+			<staticText>
+				<reportElement style="headerKolom" x="0" y="0" width="60" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<text><![CDATA[No]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="60" y="0" width="260" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Left"/>
+				<text><![CDATA[Username]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="320" y="0" width="482" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Left"/>
+				<text><![CDATA[Nama Lengkap]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField>
+				<reportElement style="detailZebra" x="0" y="0" width="60" height="20"/>
+				<box leftPadding="4" rightPadding="4"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{rowNumber}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="detailZebra" x="60" y="0" width="260" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textFieldExpression><![CDATA[$F{username}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="detailZebra" x="320" y="0" width="482" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textFieldExpression><![CDATA[$F{nama}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<columnFooter>
+		<band height="10" splitType="Stretch"/>
+	</columnFooter>
+
+	<pageFooter>
+		<band height="26" splitType="Stretch">
+			<printWhenExpression><![CDATA[!$P{gabungan}.booleanValue()]]></printWhenExpression>
+			<line>
+				<reportElement x="0" y="0" width="802" height="1"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="0" y="6" width="300" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isItalic="true"/></textElement>
+				<text><![CDATA[Dihasilkan otomatis oleh aplikasi MSK Production]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="600" y="6" width="60" height="16"/>
+				<textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Halaman]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="664" y="6" width="30" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="696" y="6" width="20" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[/]]></text>
+			</staticText>
+			<textField evaluationTime="Report">
+				<reportElement x="718" y="6" width="30" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<summary>
+		<band height="56" splitType="Stretch">
+			<!-- Kotak total dibuat bersambung tanpa celah (x + width harus sama
+			     dengan x kotak berikutnya) agar tampil sebagai satu baris. -->
+			<staticText>
+				<reportElement style="total" x="0" y="8" width="320" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<text><![CDATA[TOTAL SELURUH AKUN]]></text>
+			</staticText>
+			<textField pattern="#,##0">
+				<reportElement style="total" x="320" y="8" width="100" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{jumlah_akun}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="total" x="420" y="8" width="292" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Jumlah hak akses]]></text>
+			</staticText>
+			<textField pattern="#,##0">
+				<reportElement style="total" x="712" y="8" width="90" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{jumlah_grup}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="catatan" x="0" y="34" width="802" height="16"/>
+				<text><![CDATA[Catatan: jumlah akun dihitung per hak akses; baris subtotal merangkum seluruh akun pada hak akses tersebut.]]></text>
+			</staticText>
+		</band>
+	</summary>
+
+</jasperReport>

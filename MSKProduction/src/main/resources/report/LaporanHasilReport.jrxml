@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Desain laporan: hasil produksi yang sudah selesai pada rentang tanggal.
+     Data diambil dari tabel produksi dan produk. -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="LaporanHasilReport" language="java" pageWidth="842" pageHeight="595"
+              orientation="Landscape" columnWidth="802" leftMargin="20" rightMargin="20"
+              topMargin="20" bottomMargin="20">
+
+	<!-- Gaya teks laporan: header kolom, baris detail (zebra), dan baris total -->
+	<style name="headerKolom" fontName="SansSerif" fontSize="9" isBold="true" mode="Opaque"
+	       backcolor="#E7E5E4" hTextAlign="Center" vTextAlign="Middle"/>
+	<style name="detailZebra" fontName="SansSerif" fontSize="9" mode="Opaque" vTextAlign="Middle">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{rowNumber} % 2 == 0]]></conditionExpression>
+			<style backcolor="#F5F5F4"/>
+		</conditionalStyle>
+	</style>
+	<style name="total" fontName="SansSerif" fontSize="9" isBold="true" mode="Opaque"
+	       backcolor="#FEF3C7" vTextAlign="Middle"/>
+	<style name="catatan" fontName="SansSerif" fontSize="8" isItalic="true"/>
+
+	<parameter name="dicetak_oleh" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Administrator"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_cetak" class="java.util.Date">
+		<defaultValueExpression><![CDATA[new java.util.Date()]]></defaultValueExpression>
+	</parameter>
+	<parameter name="nama_database" class="java.lang.String">
+		<defaultValueExpression><![CDATA["msk_production"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_awal" class="java.sql.Date">
+		<defaultValueExpression><![CDATA[java.sql.Date.valueOf(java.time.LocalDate.now().withDayOfMonth(1))]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_akhir" class="java.sql.Date">
+		<defaultValueExpression><![CDATA[java.sql.Date.valueOf(java.time.LocalDate.now())]]></defaultValueExpression>
+	</parameter>
+	<parameter name="gabungan" class="java.lang.Boolean">
+		<defaultValueExpression><![CDATA[Boolean.FALSE]]></defaultValueExpression>
+	</parameter>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT pr.tanggal_selesai, pr.kode AS kode_produksi, pd.kode AS kode_produk,
+       pd.nama AS produk, pr.jumlah_rencana, pr.jumlah_hasil,
+       (pr.jumlah_hasil - pr.jumlah_rencana) AS selisih
+FROM produksi pr
+JOIN produk pd ON pd.id = pr.produk_id
+WHERE pr.status = 'SELESAI'
+  AND DATE(pr.tanggal_selesai) BETWEEN $P{tanggal_awal} AND $P{tanggal_akhir}
+ORDER BY pr.tanggal_selesai DESC]]>
+	</queryString>
+
+	<field name="tanggal_selesai" class="java.sql.Timestamp"/>
+	<field name="kode_produksi" class="java.lang.String"/>
+	<field name="kode_produk" class="java.lang.String"/>
+	<field name="produk" class="java.lang.String"/>
+	<field name="jumlah_rencana" class="java.lang.Integer"/>
+	<field name="jumlah_hasil" class="java.lang.Integer"/>
+	<field name="selisih" class="java.lang.Integer"/>
+
+	<variable name="rowNumber" class="java.lang.Integer" calculation="Count">
+		<variableExpression><![CDATA[$F{kode_produksi}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+	<variable name="total_rencana" class="java.lang.Integer" calculation="Sum">
+		<variableExpression><![CDATA[$F{jumlah_rencana}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+	<variable name="total_hasil" class="java.lang.Integer" calculation="Sum">
+		<variableExpression><![CDATA[$F{jumlah_hasil}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+	<variable name="total_selisih" class="java.lang.Integer" calculation="Sum">
+		<variableExpression><![CDATA[$F{selisih}]]></variableExpression>
+		<initialValueExpression><![CDATA[Integer.valueOf(0)]]></initialValueExpression>
+	</variable>
+
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+
+	<title>
+		<band height="104" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="0" width="802" height="30"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="20" isBold="true"/>
+				</textElement>
+				<text><![CDATA[MSK PRODUCTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="30" width="802" height="18"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="10" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Sistem Produksi Roti]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="56" width="802" height="22"/>
+				<textElement textAlignment="Center">
+					<font fontName="SansSerif" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[LAPORAN HASIL PRODUKSI]]></text>
+			</staticText>
+			<line>
+				<reportElement x="0" y="86" width="802" height="1"/>
+				<graphicElement><pen lineWidth="1.0"/></graphicElement>
+			</line>
+		</band>
+	</title>
+
+	<pageHeader>
+		<band height="26" splitType="Stretch">
+			<printWhenExpression><![CDATA[!$P{gabungan}.booleanValue()]]></printWhenExpression>
+			<staticText>
+				<reportElement x="0" y="2" width="60" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Dicetak oleh]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="62" y="2" width="140" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{dicetak_oleh}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="212" y="2" width="50" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Periode]]></text>
+			</staticText>
+			<textField pattern="dd MMM yyyy">
+				<reportElement x="264" y="2" width="80" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_awal}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="346" y="2" width="20" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[s.d.]]></text>
+			</staticText>
+			<textField pattern="dd MMM yyyy">
+				<reportElement x="368" y="2" width="80" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_akhir}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd MMMM yyyy, HH:mm">
+				<reportElement x="602" y="2" width="200" height="16"/>
+				<textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_cetak}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<columnHeader>
+		<band height="24" splitType="Stretch">
+			<staticText>
+				<reportElement style="headerKolom" x="0" y="0" width="35" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<text><![CDATA[No]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="35" y="0" width="115" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<text><![CDATA[Tanggal Selesai]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="150" y="0" width="130" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Left"/>
+				<text><![CDATA[Kode Produksi]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="280" y="0" width="90" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Left"/>
+				<text><![CDATA[Kode Produk]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="370" y="0" width="212" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Left"/>
+				<text><![CDATA[Produk]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="582" y="0" width="70" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<text><![CDATA[Rencana]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="652" y="0" width="70" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<text><![CDATA[Hasil]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="headerKolom" x="722" y="0" width="80" height="24"/>
+				<box><pen lineWidth="0.5"/></box>
+				<text><![CDATA[Selisih]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField>
+				<reportElement style="detailZebra" x="0" y="0" width="35" height="20"/>
+				<box leftPadding="3" rightPadding="3"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{rowNumber}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd MMM yyyy HH:mm">
+				<reportElement style="detailZebra" x="35" y="0" width="115" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textFieldExpression><![CDATA[$F{tanggal_selesai}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="detailZebra" x="150" y="0" width="130" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textFieldExpression><![CDATA[$F{kode_produksi}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="detailZebra" x="280" y="0" width="90" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textFieldExpression><![CDATA[$F{kode_produk}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="detailZebra" x="370" y="0" width="212" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textFieldExpression><![CDATA[$F{produk}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0">
+				<reportElement style="detailZebra" x="582" y="0" width="70" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{jumlah_rencana}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0">
+				<reportElement style="detailZebra" x="652" y="0" width="70" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{jumlah_hasil}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0;-#,##0">
+				<reportElement style="detailZebra" x="722" y="0" width="80" height="20"/>
+				<box leftPadding="5" rightPadding="5"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{selisih}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<columnFooter>
+		<band height="10" splitType="Stretch"/>
+	</columnFooter>
+
+	<pageFooter>
+		<band height="26" splitType="Stretch">
+			<printWhenExpression><![CDATA[!$P{gabungan}.booleanValue()]]></printWhenExpression>
+			<line>
+				<reportElement x="0" y="0" width="802" height="1"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="0" y="6" width="300" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isItalic="true"/></textElement>
+				<text><![CDATA[Dihasilkan otomatis oleh aplikasi MSK Production]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="600" y="6" width="60" height="16"/>
+				<textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Halaman]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="664" y="6" width="30" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="696" y="6" width="20" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[/]]></text>
+			</staticText>
+			<textField evaluationTime="Report">
+				<reportElement x="718" y="6" width="30" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<summary>
+		<band height="56" splitType="Stretch">
+			<!-- Kotak total disejajarkan dengan kolom tabel: label menutupi kolom
+			     No sampai Produk (0-582), lalu Rencana (582-652), Hasil
+			     (652-722), dan Selisih (722-802). -->
+			<staticText>
+				<reportElement style="total" x="0" y="8" width="582" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<text><![CDATA[TOTAL SELURUH PRODUKSI SELESAI]]></text>
+			</staticText>
+			<textField pattern="#,##0">
+				<reportElement style="total" x="582" y="8" width="70" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{total_rencana}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0">
+				<reportElement style="total" x="652" y="8" width="70" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{total_hasil}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0;-#,##0">
+				<reportElement style="total" x="722" y="8" width="80" height="20"/>
+				<box leftPadding="6" rightPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{total_selisih}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="catatan" x="0" y="34" width="802" height="16"/>
+				<text><![CDATA[Catatan: selisih = jumlah hasil - jumlah rencana. Nilai negatif berarti hasil produksi kurang dari rencana.]]></text>
+			</staticText>
+		</band>
+	</summary>
+
+</jasperReport>

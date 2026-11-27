@@ -1,0 +1,34 @@
+# ============================================================
+#  MSK Production - berkas yang tidak perlu masuk repository
+# ============================================================
+
+# Hasil build Maven: kelas, JAR, dan laporan sementara.
+# Jalankan "mvn clean package" untuk membuatnya kembali.
+target/
+build/
+dist/
+*.class
+
+# Berkas IDE
+nbproject/private/
+.nb-gradle/
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Berkas sistem operasi
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Berkas sementara aplikasi
+*.log
+hs_err_pid*
+replay_pid*
+
+# Konfigurasi koneksi lokal (dibuat otomatis saat aplikasi dijalankan).
+# Jangan diunggah karena berisi host, user, dan password MySQL.
+database.properties

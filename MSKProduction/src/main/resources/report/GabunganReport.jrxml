@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Master report: menyatukan lima desain laporan menjadi satu dokumen.
+     Header dan footer halaman hanya dibuat sekali di sini, sehingga nomor
+     halaman (Halaman X / Y) berlaku untuk seluruh dokumen gabungan.
+
+     Desain yang digabungkan:
+       1. AkunReport.jrxml              - daftar akun
+       2. HakAksesReport.jrxml          - rekap akun per hak akses
+       3. StatistikAkunReport.jrxml     - statistik akun per hak akses
+       4. LaporanHasilReport.jrxml      - hasil produksi
+       5. LaporanProduksiReport.jrxml   - rekap kegiatan produksi
+
+     Catatan geometri: master ini memakai margin 0 dan columnWidth 842 agar
+     subreport (yang memiliki margin internal 20 kiri/kanan) dapat menempati
+     seluruh lebar halaman tanpa bergeser. Elemen header/footer master karena
+     itu diberi x=20 dan lebar 802 agar sejajar dengan isi subreport. -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="GabunganReport" language="java" pageWidth="842" pageHeight="595"
+              orientation="Landscape" columnWidth="842" leftMargin="0" rightMargin="0"
+              topMargin="0" bottomMargin="0">
+
+	<parameter name="dicetak_oleh" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Administrator"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_cetak" class="java.util.Date">
+		<defaultValueExpression><![CDATA[new java.util.Date()]]></defaultValueExpression>
+	</parameter>
+	<parameter name="nama_database" class="java.lang.String">
+		<defaultValueExpression><![CDATA["msk_production"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_awal" class="java.sql.Date">
+		<defaultValueExpression><![CDATA[java.sql.Date.valueOf(java.time.LocalDate.now().withDayOfMonth(1))]]></defaultValueExpression>
+	</parameter>
+	<parameter name="tanggal_akhir" class="java.sql.Date">
+		<defaultValueExpression><![CDATA[java.sql.Date.valueOf(java.time.LocalDate.now())]]></defaultValueExpression>
+	</parameter>
+
+	<!-- Objek JasperReport hasil kompilasi lima desain, dikirim dari Java
+	     supaya laporan tetap dapat dibaca walau berada di dalam JAR -->
+	<parameter name="sub_akun" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="sub_hak_akses" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="sub_statistik" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="sub_hasil" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="sub_produksi" class="net.sf.jasperreports.engine.JasperReport"/>
+
+	<!-- Master report tidak membutuhkan data sendiri. Query "SELECT 1" membuat
+	     satu baris data agar detail band (berisi subreport) dijalankan sekali -->
+	<queryString language="SQL">
+		<![CDATA[SELECT 1]]>
+	</queryString>
+
+	<pageHeader>
+		<band height="42" splitType="Stretch">
+			<staticText>
+				<reportElement x="20" y="14" width="60" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Dicetak oleh]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="82" y="14" width="130" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{dicetak_oleh}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="220" y="14" width="50" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Database]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="272" y="14" width="120" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{nama_database}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="404" y="14" width="50" height="16"/>
+				<textElement><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Periode]]></text>
+			</staticText>
+			<textField pattern="dd MMM yyyy">
+				<reportElement x="456" y="14" width="70" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_awal}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="530" y="14" width="20" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[s.d.]]></text>
+			</staticText>
+			<textField pattern="dd MMM yyyy">
+				<reportElement x="552" y="14" width="70" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_akhir}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd MMMM yyyy, HH:mm">
+				<reportElement x="622" y="14" width="200" height="16"/>
+				<textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$P{tanggal_cetak}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<!-- Setiap detail band memuat satu subreport. Nomor halaman dihitung
+	     JasperReports untuk seluruh dokumen karena footer berada di master. -->
+	<detail>
+		<band height="40" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="0" width="842" height="40"/>
+				<subreportParameter name="dicetak_oleh">
+					<subreportParameterExpression><![CDATA[$P{dicetak_oleh}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_cetak">
+					<subreportParameterExpression><![CDATA[$P{tanggal_cetak}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="nama_database">
+					<subreportParameterExpression><![CDATA[$P{nama_database}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="gabungan">
+					<subreportParameterExpression><![CDATA[Boolean.TRUE]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{sub_akun}]]></subreportExpression>
+			</subreport>
+			<break type="Page">
+				<reportElement x="0" y="0" width="0" height="0"/>
+			</break>
+		</band>
+		<band height="40" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="0" width="842" height="40"/>
+				<subreportParameter name="dicetak_oleh">
+					<subreportParameterExpression><![CDATA[$P{dicetak_oleh}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_cetak">
+					<subreportParameterExpression><![CDATA[$P{tanggal_cetak}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="nama_database">
+					<subreportParameterExpression><![CDATA[$P{nama_database}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="gabungan">
+					<subreportParameterExpression><![CDATA[Boolean.TRUE]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{sub_hak_akses}]]></subreportExpression>
+			</subreport>
+			<break type="Page">
+				<reportElement x="0" y="0" width="0" height="0"/>
+			</break>
+		</band>
+		<band height="40" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="0" width="842" height="40"/>
+				<subreportParameter name="dicetak_oleh">
+					<subreportParameterExpression><![CDATA[$P{dicetak_oleh}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_cetak">
+					<subreportParameterExpression><![CDATA[$P{tanggal_cetak}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="nama_database">
+					<subreportParameterExpression><![CDATA[$P{nama_database}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="gabungan">
+					<subreportParameterExpression><![CDATA[Boolean.TRUE]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{sub_statistik}]]></subreportExpression>
+			</subreport>
+			<break type="Page">
+				<reportElement x="0" y="0" width="0" height="0"/>
+			</break>
+		</band>
+		<band height="40" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="0" width="842" height="40"/>
+				<subreportParameter name="dicetak_oleh">
+					<subreportParameterExpression><![CDATA[$P{dicetak_oleh}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_cetak">
+					<subreportParameterExpression><![CDATA[$P{tanggal_cetak}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="nama_database">
+					<subreportParameterExpression><![CDATA[$P{nama_database}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_awal">
+					<subreportParameterExpression><![CDATA[$P{tanggal_awal}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_akhir">
+					<subreportParameterExpression><![CDATA[$P{tanggal_akhir}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="gabungan">
+					<subreportParameterExpression><![CDATA[Boolean.TRUE]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{sub_hasil}]]></subreportExpression>
+			</subreport>
+			<break type="Page">
+				<reportElement x="0" y="0" width="0" height="0"/>
+			</break>
+		</band>
+		<band height="40" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="0" width="842" height="40"/>
+				<subreportParameter name="dicetak_oleh">
+					<subreportParameterExpression><![CDATA[$P{dicetak_oleh}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_cetak">
+					<subreportParameterExpression><![CDATA[$P{tanggal_cetak}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="nama_database">
+					<subreportParameterExpression><![CDATA[$P{nama_database}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_awal">
+					<subreportParameterExpression><![CDATA[$P{tanggal_awal}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="tanggal_akhir">
+					<subreportParameterExpression><![CDATA[$P{tanggal_akhir}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="gabungan">
+					<subreportParameterExpression><![CDATA[Boolean.TRUE]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{sub_produksi}]]></subreportExpression>
+			</subreport>
+		</band>
+	</detail>
+
+	<pageFooter>
+		<band height="34" splitType="Stretch">
+			<line>
+				<reportElement x="20" y="8" width="802" height="1"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="20" y="14" width="300" height="16"/>
+				<textElement><font fontName="SansSerif" size="8" isItalic="true"/></textElement>
+				<text><![CDATA[Dihasilkan otomatis oleh aplikasi MSK Production]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="620" y="14" width="60" height="16"/>
+				<textElement textAlignment="Right"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[Halaman]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="684" y="14" width="30" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="716" y="14" width="20" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<text><![CDATA[/]]></text>
+			</staticText>
+			<textField evaluationTime="Report">
+				<reportElement x="738" y="14" width="30" height="16"/>
+				<textElement textAlignment="Center"><font fontName="SansSerif" size="8"/></textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+</jasperReport>
